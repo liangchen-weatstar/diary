@@ -1,0 +1,270 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>全能日记本</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: linear-gradient(160deg, #fdfbf7 0%, #f0e7dd 100%); min-height: 100vh; color: #3d3229; padding: 20px 16px 60px; }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px; }
+  header h1 { font-size: 22px; letter-spacing: 1px; }
+  .header-btns { display: flex; gap: 8px; }
+  .btn { padding: 8px 14px; border: none; border-radius: 10px; cursor: pointer; font-size: 13px; font-family: inherit; font-weight: 600; transition: .2s; }
+  .btn-main { background: #c9a87c; color: #fff; }
+  .btn-main:hover { background: #b8965f; }
+  .btn-ghost { background: #f4ece1; color: #8a7a68; }
+  .btn-ghost:hover { background: #ebdfce; }
+  .btn-danger { background: #f6e0dc; color: #b4553f; }
+  .weather-bar { background: #fffdf9; border-radius: 12px; padding: 12px 16px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: #8a7a68; box-shadow: 0 2px 10px rgba(120,95,70,.05); }
+  .weather-bar span { font-weight: bold; color: #3d3229; }
+  .calendar { background: #fffdf9; border-radius: 16px; padding: 16px; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(120,95,70,.08); }
+  .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-weight: bold; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; font-size: 13px; }
+  .cal-day { padding: 8px 0; border-radius: 8px; cursor: pointer; position: relative; }
+  .cal-day.has-entry { background: #f4ece1; color: #b8965f; font-weight: bold; }
+  .cal-day.today { border: 1.5px solid #c9a87c; }
+  .cal-day.selected { background: #c9a87c; color: #fff; }
+  .cal-day.empty { cursor: default; }
+  .composer { background: #fffdf9; border-radius: 16px; padding: 20px; box-shadow: 0 6px 24px rgba(120,95,70,.09); margin-bottom: 24px; }
+  .composer textarea { width: 100%; min-height: 120px; padding: 12px; border: 1.5px solid #ece0d3; border-radius: 10px; font-size: 15px; margin-bottom: 10px; resize: vertical; font-family: inherit; }
+  .media-bar { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .media-bar label { background: #f4ece1; padding: 8px 12px; border-radius: 8px; font-size: 13px; cursor: pointer; color: #8a7a68; display: flex; align-items: center; gap: 5px; }
+  .media-bar input[type="file"] { display: none; }
+  .preview-area { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .preview-item { position: relative; width: 60px; height: 60px; border-radius: 8px; overflow: hidden; background: #eee; }
+  .preview-item img, .preview-item video { width: 100%; height: 100%; object-fit: cover; }
+  .preview-item audio { width: 100%; height: 30px; margin-top: 15px; }
+  .del-media { position: absolute; top: 2px; right: 2px; background: rgba(0,0,0,0.5); color: white; border: none; border-radius: 50%; width: 18px; height: 18px; font-size: 12px; cursor: pointer; display: flex; justify-content: center; align-items: center; }
+  .entry { background: #fffdf9; border-radius: 14px; padding: 18px 20px; margin-bottom: 12px; box-shadow: 0 3px 14px rgba(120,95,70,.07); border-left: 4px solid #e5d6c2; }
+  .entry .date { font-size: 12px; color: #a89885; margin-bottom: 8px; }
+  .entry .body { font-size: 14.5px; line-height: 1.7; white-space: pre-wrap; margin-bottom: 10px; word-break: break-word; }
+  .entry-media { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; }
+  .entry-media img, .entry-media video { max-width: 100%; border-radius: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>📖 全能日记本</h1>
+    <div class="header-btns">
+      <button class="btn btn-ghost" onclick="document.getElementById('importFile').click()">导入</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+      <button class="btn btn-main" onclick="exportData()">导出</button>
+    </div>
+  </header>
+  <div class="weather-bar" id="weatherBar">
+    <div>📍 <span id="wCity">正在定位...</span></div>
+    <div><span id="wTemp">--℃</span> <span id="wDesc">获取天气中...</span></div>
+  </div>
+  <div class="calendar">
+    <div class="cal-header">
+      <button class="btn btn-ghost" style="padding:4px 8px" onclick="changeMonth(-1)">◀</button>
+      <span id="calTitle">2024年1月</span>
+      <button class="btn btn-ghost" style="padding:4px 8px" onclick="changeMonth(1)">▶</button>
+    </div>
+    <div class="cal-grid" id="calGrid">
+      <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
+    </div>
+  </div>
+  <div class="composer">
+    <textarea id="diaryText" placeholder="记录下今天发生的事..."></textarea>
+    <div class="media-bar">
+      <label>📷 图片<input type="file" accept="image/*" onchange="addMedia(event, 'image')"></label>
+      <label>🎬 视频<input type="file" accept="video/*" onchange="addMedia(event, 'video')"></label>
+      <label>🎵 音频<input type="file" accept="audio/*" onchange="addMedia(event, 'audio')"></label>
+    </div>
+    <div class="preview-area" id="previewArea"></div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+      <span style="font-size:12px; color:#b6a894;" id="dateLabel">选择日期...</span>
+      <button class="btn btn-main" onclick="saveDiary()">保存日记</button>
+    </div>
+  </div>
+  <div id="list"></div>
+</div>
+<script>
+  let currentDate = new Date();
+  let selectedDate = formatDate(new Date());
+  let calYear = currentDate.getFullYear();
+  let calMonth = currentDate.getMonth();
+  let currentMedia = [];
+  function fetchWeather() {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 3000);
+    fetch('https://wttr.in/?format=j1', { signal: controller.signal })
+      .then(res => res.json())
+      .then(data => {
+        clearTimeout(timeoutId);
+        const current = data.current_condition[0];
+        const city = data.nearest_area[0].areaName[0].value;
+        document.getElementById('wCity').innerText = city;
+        document.getElementById('wTemp').innerText = current.temp_C + '℃';
+        let desc = current.lang_zh ? current.lang_zh[0].value : current.weatherDesc[0].value;
+        document.getElementById('wDesc').innerText = desc;
+      })
+      .catch(err => {
+        document.getElementById('wCity').innerText = "定位失败";
+        document.getElementById('wDesc').innerText = "网络超时";
+      });
+  }
+  function escapeHTML(str) {
+    return str.replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag));
+  }
+  function formatDate(d) {
+    const p = n => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+  function renderCalendar() {
+    document.getElementById('calTitle').innerText = `${calYear}年${calMonth + 1}月`;
+    const firstDay = new Date(calYear, calMonth, 1).getDay();
+    const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+    const grid = document.getElementById('calGrid');
+    grid.innerHTML = '<div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>';
+    const diaryData = JSON.parse(localStorage.getItem('diary_all') || '{}');
+    const todayStr = formatDate(new Date());
+    for (let i = 0; i < firstDay; i++) { grid.innerHTML += `<div class="cal-day empty"></div>`; }
+    for (let i = 1; i <= daysInMonth; i++) {
+      const dStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
+      const hasEntry = diaryData[dStr] && diaryData[dStr].length > 0;
+      let cls = 'cal-day';
+      if (hasEntry) cls += ' has-entry';
+      if (dStr === todayStr) cls += ' today';
+      if (dStr === selectedDate) cls += ' selected';
+      grid.innerHTML += `<div class="${cls}" onclick="selectDate('${dStr}')">${i}</div>`;
+    }
+  }
+  function changeMonth(offset) {
+    calMonth += offset;
+    if (calMonth < 0) { calMonth = 11; calYear--; }
+    if (calMonth > 11) { calMonth = 0; calYear++; }
+    renderCalendar();
+  }
+  function selectDate(dStr) {
+    selectedDate = dStr;
+    document.getElementById('dateLabel').innerText = `正在写：${dStr}`;
+    renderCalendar();
+    renderDiaries();
+  }
+  function addMedia(event, type) {
+    const file = event.target.files[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      alert('文件太大了（建议小于2MB），否则浏览器存不下会白屏崩溃。请压缩后再传！');
+      event.target.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      currentMedia.push({ type: type, data: e.target.result });
+      renderPreview();
+      event.target.value = ''; 
+    };
+    reader.readAsDataURL(file);
+  }
+  function renderPreview() {
+    const area = document.getElementById('previewArea');
+    area.innerHTML = currentMedia.map((m, i) => {
+      let inner = '';
+      if (m.type === 'image') inner = `<img src="${m.data}">`;
+      if (m.type === 'video') inner = `<video src="${m.data}"></video>`;
+      if (m.type === 'audio') inner = `<audio src="${m.data}" controls></audio>`;
+      return `<div class="preview-item">${inner}<button class="del-media" onclick="removeMedia(${i})">×</button></div>`;
+    }).join('');
+  }
+  function removeMedia(index) { currentMedia.splice(index, 1); renderPreview(); }
+  function saveDiary() {
+    const text = document.getElementById('diaryText').value.trim();
+    if (!text && currentMedia.length === 0) return alert('写点东西或者加个媒体吧！');
+    const diaryData = JSON.parse(localStorage.getItem('diary_all') || '{}');
+    if (!diaryData[selectedDate]) diaryData[selectedDate] = [];
+    const now = new Date();
+    const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    diaryData[selectedDate].push({ time: timeStr, text: text, media: currentMedia });
+    try {
+      localStorage.setItem('diary_all', JSON.stringify(diaryData));
+      localStorage.removeItem('draft');
+      document.getElementById('diaryText').value = '';
+      currentMedia = [];
+      renderPreview();
+      renderCalendar();
+      renderDiaries();
+      alert('保存成功！');
+    } catch (e) {
+      alert('保存失败！存储空间已满，请点“导出”备份，并删除一些图片！');
+    }
+  }
+  function renderDiaries() {
+    const diaryData = JSON.parse(localStorage.getItem('diary_all') || '{}');
+    const todayEntries = diaryData[selectedDate] || [];
+    const box = document.getElementById('list');
+    if (todayEntries.length === 0) {
+      box.innerHTML = '<div style="text-align:center; color:#b6a894; padding:20px;">这一天还是空白的~</div>';
+      return;
+    }
+    box.innerHTML = `<h3 style="margin-bottom:10px; font-size:16px;">${selectedDate} 的日记</h3>` + 
+    todayEntries.map((e, index) => {
+      let mediaHtml = '';
+      if (e.media && e.media.length > 0) {
+        mediaHtml = `<div class="entry-media">` + e.media.map(m => {
+          if (m.type === 'image') return `<img src="${m.data}">`;
+          if (m.type === 'video') return `<video src="${m.data}" controls></video>`;
+          if (m.type === 'audio') return `<audio src="${m.data}" controls style="width:100%"></audio>`;
+        }).join('') + `</div>`;
+      }
+      const safeText = e.text ? escapeHTML(e.text) : '';
+      return `
+        <div class="entry">
+          <div class="date">${e.time} <button class="btn btn-danger" style="float:right; padding:2px 8px; font-size:11px;" onclick="delEntry('${selectedDate}', ${index})">删除</button></div>
+          ${safeText ? `<div class="body">${safeText}</div>` : ''}
+          ${mediaHtml}
+        </div>
+      `;
+    }).join('');
+  }
+  function delEntry(dateStr, index) {
+    if (!confirm('确定删除这条记录吗？')) return;
+    const diaryData = JSON.parse(localStorage.getItem('diary_all') || '{}');
+    diaryData[dateStr].splice(index, 1);
+    if (diaryData[dateStr].length === 0) delete diaryData[dateStr];
+    localStorage.setItem('diary_all', JSON.stringify(diaryData));
+    renderCalendar(); renderDiaries();
+  }
+  function exportData() {
+    const data = localStorage.getItem('diary_all') || '{}';
+    if (data === '{}') return alert('还没有日记可以导出');
+    const blob = new Blob([data], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `日记备份_${formatDate(new Date())}.json`;
+    a.click();
+  }
+  function importData(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const importedData = JSON.parse(e.target.result);
+        if (typeof importedData !== 'object') throw new Error();
+        if (confirm('导入将合并当前相同日期的记录，确定吗？')) {
+          const currentData = JSON.parse(localStorage.getItem('diary_all') || '{}');
+          const merged = { ...currentData, ...importedData };
+          localStorage.setItem('diary_all', JSON.stringify(merged));
+          renderCalendar(); renderDiaries(); alert('导入成功！');
+        }
+      } catch (err) { alert('文件格式不对，导入失败！'); }
+      event.target.value = '';
+    };
+    reader.readAsText(file);
+  }
+  fetchWeather(); renderCalendar();
+  document.getElementById('dateLabel').innerText = `正在写：${selectedDate}`;
+  renderDiaries();
+  const draft = localStorage.getItem('draft');
+  if (draft) document.getElementById('diaryText').value = draft;
+  document.getElementById('diaryText').addEventListener('input', function() { localStorage.setItem('draft', this.value); });
+</script>
+</body>
+  </html>
